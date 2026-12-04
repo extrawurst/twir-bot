@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "bsky",
+    "masto",
     "scrape_devto",
     "scrape_lobsters",
     "scrape_reddit",

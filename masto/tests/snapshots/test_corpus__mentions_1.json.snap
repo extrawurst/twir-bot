@@ -1,0 +1,75 @@
+---
+source: masto/tests/test-corpus.rs
+expression: decoded
+---
+[
+    Mention {
+        id: 31078082,
+        time: 2026-11-28T18:17:31.797Z,
+        account: "testuser5555@mastodon.social",
+        url: Url {
+            scheme: "https",
+            cannot_be_a_base: false,
+            username: "",
+            password: None,
+            host: Some(
+                Domain(
+                    "mastodon.social",
+                ),
+            ),
+            port: None,
+            path: "/@testuser5555/117695437272322751",
+            query: None,
+            fragment: None,
+        },
+        content: RenderedHtml(
+            "[@dasusersan][1] [@testuser9999][2] [@Testuser911][3] [@myaccount][4] Et harum\nquidem rerum facilis est et expedita distinctio.\n\n[1]: https://bigtest.social/@dasusersan\n[2]: https://mastobar.test/@testuser9999\n[3]: https://another.masto.test/users/Testuser911\n[4]: https://mastodon.theplace.test/@myaccount\n",
+        ),
+    },
+    Mention {
+        id: 31080864,
+        time: 2026-11-28T21:47:15.015Z,
+        account: "Testuser911@another.masto.test",
+        url: Url {
+            scheme: "https",
+            cannot_be_a_base: false,
+            username: "",
+            password: None,
+            host: Some(
+                Domain(
+                    "another.masto.test",
+                ),
+            ),
+            port: None,
+            path: "/objects/6a514a04-ca2b-406c-bfa4-12446eb0ff6c",
+            query: None,
+            fragment: None,
+        },
+        content: RenderedHtml(
+            "[@testuser5555][1] [@dasusersan][2] [@testuser9999][3] [@xyz][4] At vero eos et\naccusamus et iusto odio dignissimos ducimus qui blanditiis praesentium\nvoluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint\noccaecati cupiditate non provident, similique sunt in culpa qui officia deserunt\nmollitia animi, id est laborum et dolorum fuga.\n\n[1]: https://mastodon.social/@testuser5555\n[2]: https://bigtest.social/@dasusersan\n[3]: https://mastobar.test/@testuser9999\n[4]: https://mastodon.something.test/@xyz\n",
+        ),
+    },
+    Mention {
+        id: 31101605,
+        time: 2026-11-30T09:00:36.674Z,
+        account: "testuser111@mastodonfoo.test",
+        url: Url {
+            scheme: "https",
+            cannot_be_a_base: false,
+            username: "",
+            password: None,
+            host: Some(
+                Domain(
+                    "mastodonfoo.test",
+                ),
+            ),
+            port: None,
+            path: "/@testuser111/117704572012945277",
+            query: None,
+            fragment: None,
+        },
+        content: RenderedHtml(
+            "[@testuser9999][1] Excepteur sint occaecat cupidatat non proident :(\n\n[1]: https://mastobar.test/@testuser9999\n",
+        ),
+    },
+]
