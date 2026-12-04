@@ -5,7 +5,7 @@ edition = "2021"
 build = "build.rs"
 
 [dependencies]
-anyhow = "1"
+anyhow = "1.0.105"
 bsky = { path = "../bsky" }
 chrono = { workspace = true }
 git2 = "0.17"
