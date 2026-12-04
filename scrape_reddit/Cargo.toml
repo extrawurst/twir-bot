@@ -13,6 +13,6 @@ path = "src/bin/bin.rs"
 
 [dependencies]
 chrono = { workspace = true }
-roux = "2.2"
+roux = "2.3.0"
 tokio = { workspace = true, features = ["full"] }
 tracing = { workspace = true }

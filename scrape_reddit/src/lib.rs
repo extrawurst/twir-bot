@@ -19,9 +19,15 @@ pub async fn scrape_reddit(until: DateTime<Utc>) -> Vec<RedditEntry> {
     }
 }
 
+// FIXME: box the error or nag upstream to shrink its size.
+#[expect(clippy::result_large_err)]
 async fn scrape_reddit_internal(until: DateTime<Utc>) -> Result<Vec<RedditEntry>, RouxError> {
     let mut results = Vec::new();
 
+    // Suppress this warning until someone can figure out what to do next.
+    // > warning: use of deprecated associated function `roux::Subreddit::new`: Reddit blocks
+    // > unauthenticated API access; use `Reddit::subreddit` instead
+    #[expect(deprecated)]
     let subreddit = Subreddit::new("rust");
 
     let mut opts: FeedOption = FeedOption::new();
