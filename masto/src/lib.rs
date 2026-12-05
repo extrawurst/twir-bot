@@ -103,14 +103,7 @@ impl MastoClient {
 
         let response = self.get(url).await?.bytes().await?;
 
-        if false {
-            use tokio::io::AsyncWriteExt as _;
-
-            // For debugging, write out some notifications so we can create a test corpus.
-            if let Ok(mut output_file) = tokio::fs::File::create_new("notifications.json").await {
-                output_file.write_all(&response).await.unwrap();
-            }
-        }
+        response_capture(&response, "notifications.json").await;
 
         decode_mentions(&response)
     }
@@ -144,17 +137,22 @@ impl MastoClient {
             .json(&status);
 
         let response = post.send().await?.error_for_status()?.bytes().await?;
-
-        if false {
-            // For debugging, capture HTTP responses so we can build tests from them.
-            tokio::fs::write("post_response.json", &response)
-                .await
-                .unwrap();
-        }
+        response_capture(&response, "post_response.json").await;
 
         let status = decode_status(&response)?;
 
         Ok(status.url)
+    }
+}
+
+/// Enable this to capture live HTTP response bodies.
+const ENABLE_RESPONSE_CAPTURE: bool = false;
+
+/// Capture HTTP response body to a file, for help with offline debugging and
+/// as a corpus for building tests.
+async fn response_capture(body: &[u8], filename: &str) {
+    if ENABLE_RESPONSE_CAPTURE {
+        tokio::fs::write(filename, body).await.unwrap();
     }
 }
 
