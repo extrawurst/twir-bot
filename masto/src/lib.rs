@@ -114,14 +114,7 @@ impl MastoClient {
     ///
     /// <https://docs.joinmastodon.org/methods/statuses/#create>
     pub async fn create_post(&self, contents: &str, visibility: Visibility) -> anyhow::Result<Url> {
-        use sha2::Digest as _;
-
-        // Idempotency-Key: Provide this header with any arbitrary string to prevent
-        // duplicate submissions of the same status. Consider using a hash or UUID
-        // generated client-side. Idempotency keys are stored for up to 1 hour.
-        let contents_hash = sha2::Sha512_256::digest(contents);
-        let contents_hash = hex::encode(contents_hash);
-
+        let contents_hash = idempotency_hash(contents);
         let status = PostStatus {
             status: contents.into(),
             visibility,
@@ -154,6 +147,16 @@ async fn response_capture(body: &[u8], filename: &str) {
     if ENABLE_RESPONSE_CAPTURE {
         tokio::fs::write(filename, body).await.unwrap();
     }
+}
+
+/// Create a stable hash of some data, for use with the `Idempotency-Key` header.
+///
+/// This is used by the server to prevent retries from double-posting.
+fn idempotency_hash(data: impl AsRef<[u8]>) -> String {
+    use sha2::Digest as _;
+
+    let hash = sha2::Sha512_256::digest(data);
+    hex::encode(hash)
 }
 
 /// Decode http body bytes to a list of `Mention`s.
