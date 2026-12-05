@@ -18,3 +18,4 @@ url = { version = "2.5.9", features = ["serde"] }
 
 [dev-dependencies]
 insta = "1.49.0"
+wiremock = "0.6.5"

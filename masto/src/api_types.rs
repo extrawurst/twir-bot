@@ -12,19 +12,34 @@
 //! - <https://docs.joinmastodon.org/api/>
 
 use std::fmt::Display;
+use std::ops::Deref;
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
 /// A serde wrapper for Mastodon "id" values, which are serialized as strings.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(try_from = "String")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct Id(pub u64);
 
 impl Display for Id {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.0.fmt(f)
+    }
+}
+
+impl Deref for Id {
+    type Target = u64;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl From<Id> for String {
+    fn from(id: Id) -> Self {
+        id.0.to_string()
     }
 }
 
@@ -44,7 +59,7 @@ impl TryFrom<String> for Id {
 }
 
 /// A notification for our account from the server.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Notification {
     pub id: Id,
     pub created_at: Timestamp,
@@ -53,13 +68,13 @@ pub struct Notification {
 }
 
 /// Details about a user account.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Account {
     pub acct: Box<str>,
 }
 
 /// A status message that exists on the server.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Status {
     pub id: Id,
     pub created_at: Timestamp,

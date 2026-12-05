@@ -1,6 +1,7 @@
 use std::fmt::Display;
 use std::ops::Deref;
 
+use anyhow::Context;
 use jiff::Timestamp;
 use reqwest::Response;
 use reqwest::header::{self, HeaderMap, HeaderValue};
@@ -8,7 +9,8 @@ use url::Url;
 
 use crate::api_types::{Notification, PostStatus, Status};
 
-mod api_types;
+#[doc(hidden)]
+pub mod api_types;
 
 pub use api_types::Visibility;
 
@@ -162,7 +164,8 @@ fn idempotency_hash(data: impl AsRef<[u8]>) -> String {
 /// Decode http body bytes to a list of `Mention`s.
 #[doc(hidden)]
 pub fn decode_mentions(response: &[u8]) -> anyhow::Result<Vec<Mention>> {
-    let notifications: Vec<Notification> = serde_json::from_slice(response)?;
+    let notifications: Vec<Notification> =
+        serde_json::from_slice(response).context("error deserializing notifications")?;
 
     // We will discard notifications that can't be parsed as mentions.
     let mut mentions: Vec<Mention> = notifications
@@ -185,7 +188,7 @@ pub fn decode_mentions(response: &[u8]) -> anyhow::Result<Vec<Mention>> {
 /// Decode http body bytes to a `Status`
 #[doc(hidden)]
 pub fn decode_status(response: &[u8]) -> anyhow::Result<Status> {
-    let status: Status = serde_json::from_slice(response)?;
+    let status: Status = serde_json::from_slice(response).context("error deserializing status")?;
     Ok(status)
 }
 
@@ -234,6 +237,12 @@ impl Deref for RenderedHtml {
 impl Display for RenderedHtml {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.0.fmt(f)
+    }
+}
+
+impl PartialEq<str> for RenderedHtml {
+    fn eq(&self, other: &str) -> bool {
+        &*self.0 == other
     }
 }
 
