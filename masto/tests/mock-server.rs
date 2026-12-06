@@ -1,7 +1,9 @@
 use jiff::Timestamp;
 use masto::api_types::{Account, Id, Notification, PostStatus, Status};
 use masto::{MastoClient, Visibility};
-use wiremock::matchers::{body_json_schema, header, header_exists, method, path, query_param};
+use wiremock::matchers::{
+    body_bytes, body_json_schema, header, header_exists, method, path, query_param,
+};
 use wiremock::{Match, Mock, MockServer, ResponseTemplate};
 
 fn mock_notifications() -> Vec<Notification> {
@@ -19,11 +21,12 @@ fn mock_notifications() -> Vec<Notification> {
             url: "https://masto.test/324842390432".parse().unwrap(),
             content: "<p>Hello, world!</p>".into(),
             visibility: Visibility::Public,
+            favourited: false,
         },
     }]
 }
 
-fn mock_status() -> Status {
+fn mock_status(favourited: bool) -> Status {
     Status {
         id: Id(438904324243),
         created_at: Timestamp::from_second(1796507500).unwrap(),
@@ -33,6 +36,7 @@ fn mock_status() -> Status {
         url: "https://masto.test/438904324243".parse().unwrap(),
         content: "<p>Hello, world!</p>".into(),
         visibility: Visibility::Public,
+        favourited,
     }
 }
 
@@ -85,7 +89,7 @@ async fn test_with_mock_server() {
         }
     }
 
-    let post_status_template = ResponseTemplate::new(200).set_body_json(mock_status());
+    let post_status_template = ResponseTemplate::new(200).set_body_json(mock_status(false));
 
     Mock::given(method("POST"))
         .and(header("Authorization", "Bearer mock-token"))
@@ -97,6 +101,46 @@ async fn test_with_mock_server() {
         .mount(&mock_server)
         .await;
 
-    let post_url = masto.create_post(":)", Visibility::Public).await.unwrap();
-    assert_eq!(post_url.as_str(), "https://masto.test/438904324243");
+    let status = masto.create_status(":)", Visibility::Public).await.unwrap();
+    assert_eq!(status.id, 438904324243);
+    assert_eq!(status.url.as_str(), "https://masto.test/438904324243");
+
+    // Test the POST status favourite endpoint
+
+    let status_template = ResponseTemplate::new(200).set_body_json(mock_status(true));
+
+    Mock::given(method("POST"))
+        .and(header("Authorization", "Bearer mock-token"))
+        .and(path("/api/v1/statuses/438904324243/favourite"))
+        .and(body_bytes([]))
+        .respond_with(status_template.clone())
+        .mount(&mock_server)
+        .await;
+
+    masto.favourite_status(438904324243, true).await.unwrap();
+
+    // Test the GET status endpoint
+
+    Mock::given(method("GET"))
+        .and(header("Authorization", "Bearer mock-token"))
+        .and(path("/api/v1/statuses/438904324243"))
+        .respond_with(status_template)
+        .mount(&mock_server)
+        .await;
+
+    let status = masto.get_status(438904324243).await.unwrap();
+    assert_eq!(status.id, 438904324243);
+    assert!(status.favourited);
+
+    let status_template = ResponseTemplate::new(200).set_body_json(mock_status(true));
+
+    Mock::given(method("POST"))
+        .and(header("Authorization", "Bearer mock-token"))
+        .and(path("/api/v1/statuses/438904324243/unfavourite"))
+        .and(body_bytes([]))
+        .respond_with(status_template)
+        .mount(&mock_server)
+        .await;
+
+    masto.favourite_status(438904324243, false).await.unwrap();
 }

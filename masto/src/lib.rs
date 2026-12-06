@@ -7,12 +7,12 @@ use reqwest::Response;
 use reqwest::header::{self, HeaderMap, HeaderValue};
 use url::Url;
 
-use crate::api_types::{Notification, PostStatus, Status};
+use crate::api_types::{Notification, PostStatus};
 
 #[doc(hidden)]
 pub mod api_types;
 
-pub use api_types::Visibility;
+pub use api_types::{Account, Id, Status, Visibility};
 
 pub struct MastoClient {
     server_url: Url,
@@ -114,10 +114,15 @@ impl MastoClient {
 
     /// Post a new status message (aka toot).
     ///
-    /// If successful, this will return the URL of the status.
+    /// If successful, this will return the `Status` returned by the server, which
+    /// (among other things) contains its ID and URL.
     ///
     /// <https://docs.joinmastodon.org/methods/statuses/#create>
-    pub async fn create_post(&self, contents: &str, visibility: Visibility) -> anyhow::Result<Url> {
+    pub async fn create_status(
+        &self,
+        contents: &str,
+        visibility: Visibility,
+    ) -> anyhow::Result<Status> {
         let contents_hash = idempotency_hash(contents);
         let status = PostStatus {
             status: contents.into(),
@@ -138,7 +143,35 @@ impl MastoClient {
 
         let status = decode_status(&response)?;
 
-        Ok(status.url)
+        Ok(status)
+    }
+
+    /// Retrieve a status message.
+    pub async fn get_status(&self, message_id: u64) -> anyhow::Result<Status> {
+        let url = format!("/api/v1/statuses/{message_id}");
+
+        let response = self.http_get(&url).await?.bytes().await?;
+        response_capture(&response, "status.json").await;
+        decode_status(&response)
+    }
+
+    /// Favourite (aka "like") or Un-favorite (aka "unlike") a status message.
+    ///
+    /// Set `fave` `true` to like a status, `false` to undo that.
+    ///
+    /// <https://docs.joinmastodon.org/methods/statuses/#favourite>
+    pub async fn favourite_status(&self, message_id: u64, fave: bool) -> anyhow::Result<()> {
+        let un = if fave { "" } else { "un" };
+
+        let mut url = self.server_url.clone();
+        url.set_path(&format!("/api/v1/statuses/{message_id}/{un}favourite"));
+
+        // This POST does not supply a message body, as the required data
+        // is contained in the URL.
+        let post = self.client.post(url);
+        post.send().await?.error_for_status()?.bytes().await?;
+
+        Ok(())
     }
 }
 

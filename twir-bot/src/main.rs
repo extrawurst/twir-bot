@@ -384,8 +384,9 @@ impl Handler {
         let message = format!("This Week in Rust #{issue_number} {issue_link} #rustlang");
 
         let post_link = masto
-            .create_post(&message, masto::Visibility::Public)
-            .await?;
+            .create_status(&message, masto::Visibility::Public)
+            .await?
+            .url;
 
         msg.channel_id
             .send_message(

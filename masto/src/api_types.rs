@@ -43,6 +43,12 @@ impl From<Id> for String {
     }
 }
 
+impl PartialEq<u64> for Id {
+    fn eq(&self, other: &u64) -> bool {
+        self.0 == *other
+    }
+}
+
 #[derive(Debug, Clone, Copy, thiserror::Error)]
 #[error("bad id")]
 pub struct BadId;
@@ -82,6 +88,7 @@ pub struct Status {
     pub url: Url,
     pub content: Box<str>,
     pub visibility: Visibility,
+    pub favourited: bool,
 }
 
 /// Visibility of a Status (aka Toot)

@@ -27,8 +27,22 @@ async fn main() {
         (Some("post"), Some(message)) => {
             create_status(&masto, &message).await;
         }
+        (Some("read"), Some(id)) => {
+            let id: u64 = id.parse().expect("non-numeric id");
+            get_status(&masto, id).await;
+        }
+        (Some("like"), Some(id)) => {
+            let id: u64 = id.parse().expect("non-numeric id");
+            like_status(&masto, id, true).await;
+        }
+        (Some("unlike"), Some(id)) => {
+            let id: u64 = id.parse().expect("non-numeric id");
+            like_status(&masto, id, false).await;
+        }
         _ => {
-            eprintln!("Usage:\nmasto mentions <last-id>\nmasto post [message-text]");
+            eprintln!(
+                "Usage:\nmasto mentions [last-id]\nmasto post <message-text>\nmasto [read|like|unlike] <id>\n"
+            );
         }
     }
 
@@ -68,7 +82,22 @@ async fn print_mentions(masto: &MastoClient, mut last_seen: Option<u64>) {
 }
 
 async fn create_status(masto: &MastoClient, text: &str) {
-    let url = masto.create_post(text, Visibility::Direct).await.unwrap();
+    let status = masto.create_status(text, Visibility::Direct).await.unwrap();
 
-    println!("successful post to {url}");
+    println!("successful post {} at {}", status.id, status.url);
+}
+
+async fn get_status(masto: &MastoClient, id: u64) {
+    let status = masto.get_status(id).await.unwrap();
+
+    println!("{status:#?}");
+}
+
+async fn like_status(masto: &MastoClient, id: u64, fave: bool) {
+    masto.favourite_status(id, fave).await.unwrap();
+
+    println!(
+        "successfully {} post {id}",
+        if fave { "liked" } else { "unliked" }
+    );
 }
