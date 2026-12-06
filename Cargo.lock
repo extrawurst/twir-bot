@@ -3119,6 +3119,7 @@ dependencies = [
  "handlebars",
  "humantime",
  "lazy_static",
+ "masto",
  "regex",
  "scrape_lobsters",
  "scrape_reddit",
@@ -3128,6 +3129,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "url",
 ]
 
 [[package]]

@@ -12,7 +12,8 @@ async fn main() {
     let server_url = env::var("MASTO_SERVER_URL").expect("MASTO_SERVER_URL is required");
     let access_token = env::var("MASTO_ACCESS_TOKEN").expect("MASTO_ACCESS_TOKEN is required");
 
-    let masto = MastoClient::new(server_url, access_token);
+    let masto =
+        MastoClient::new(server_url, access_token).expect("failed to create mastodon client");
 
     masto.verify_credentials().await.unwrap();
     println!("credentials verified!");

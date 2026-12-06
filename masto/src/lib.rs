@@ -1,7 +1,7 @@
 use std::fmt::Display;
 use std::ops::Deref;
 
-use anyhow::Context;
+use anyhow::{Context, bail};
 use jiff::Timestamp;
 use reqwest::Response;
 use reqwest::header::{self, HeaderMap, HeaderValue};
@@ -20,11 +20,13 @@ pub struct MastoClient {
 }
 
 impl MastoClient {
-    pub fn new(server_url: impl AsRef<str>, token: impl AsRef<str>) -> Self {
+    pub fn new(server_url: impl AsRef<str>, token: impl AsRef<str>) -> anyhow::Result<Self> {
         let user_agent = HeaderValue::from_str("twir-bot").unwrap();
 
         let auth_value = format!("Bearer {}", token.as_ref());
-        let mut auth_value = HeaderValue::from_str(&auth_value).expect("bad token");
+        let Ok(mut auth_value) = HeaderValue::from_str(&auth_value) else {
+            bail!("bad auth token");
+        };
         auth_value.set_sensitive(true);
 
         let headers: HeaderMap = [
@@ -34,13 +36,13 @@ impl MastoClient {
         .into_iter()
         .collect();
 
-        Self {
+        Ok(Self {
             server_url: Url::parse(server_url.as_ref()).expect("bad server url"),
             client: reqwest::Client::builder()
                 .default_headers(headers)
                 .build()
                 .expect("failed to construct reqwest client"),
-        }
+        })
     }
 
     /// Perform an HTTP GET request to the configured server_url and with our default headers.

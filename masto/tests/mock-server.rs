@@ -50,7 +50,7 @@ async fn test_with_mock_server() {
         .await;
 
     let server_url = mock_server.uri();
-    let masto = MastoClient::new(server_url, "mock-token");
+    let masto = MastoClient::new(server_url, "mock-token").unwrap();
 
     masto.verify_credentials().await.unwrap();
 

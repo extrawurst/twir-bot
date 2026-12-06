@@ -12,6 +12,7 @@ git2 = "0.21.0"
 handlebars = "4.2"
 humantime = "2.1"
 lazy_static = "1.4"
+masto = { path = "../masto" }
 regex = "1"
 scrape_lobsters = { path = "../scrape_lobsters" }
 scrape_reddit = { path = "../scrape_reddit" }
@@ -31,3 +32,4 @@ tokio = { workspace = true, features = [
 ] }
 tracing = { workspace = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2.5.9"

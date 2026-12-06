@@ -1,12 +1,13 @@
 #![forbid(unsafe_code)]
 mod links_file;
 
-use anyhow::{bail, Result};
+use anyhow::{bail, Context as _, Result};
 use bsky::bsky_post;
 use chrono::{Duration, Utc};
 use handlebars::Handlebars;
 use humantime::format_duration;
 use links_file::{LinksFile, URL_REGEX};
+use masto::MastoClient;
 use regex::Regex;
 use scrape_lobsters::LobstersEntry;
 use scrape_reddit::RedditEntry;
@@ -25,6 +26,7 @@ use serenity::{
 use std::{collections::HashSet, env, time::Instant};
 use tokio::join;
 use tracing_subscriber::{prelude::__tracing_subscriber_SubscriberExt, util::SubscriberInitExt};
+use url::Url;
 
 pub const GIT_HASH: &str = env!("GIT_HASH");
 
@@ -35,6 +37,7 @@ static HELP_MESSAGE: &str = "
 `!ack` - will put checkboxes on all found entries
 `!scrape` - will scrape reddit for the last 7 days
 `!bsky <url>` - post url of latest twir post to bsky
+`!fedi <url>` - post url of latest twir post to fediverse
 
 version: {{version}} - uptime: {{uptime}} - channel: {{channel}}
 ";
@@ -47,6 +50,7 @@ const CMD_COLLECT: &str = "!collect";
 const CMD_SCRAPE: &str = "!scrape";
 const CMD_ACK: &str = "!ack";
 const CMD_BSKY: &str = "!bsky";
+const CMD_MASTO: &str = "!fedi";
 const HELP_COMMAND: &str = "!help";
 
 const UNICODE_CHECKBOX: &str = "✅";
@@ -65,6 +69,7 @@ struct Handler {
     links_file: Option<LinksFile>,
     channel_id: Option<ChannelId>,
     bsky_creds: Option<(String, String)>,
+    masto_client: Option<MastoClient>,
 }
 
 #[async_trait]
@@ -107,6 +112,7 @@ impl EventHandler for Handler {
             CMD_ACK => self.ack_cmd(&ctx, &msg).await,
             CMD_SCRAPE => self.scrape_cmd(&ctx, &msg).await,
             CMD_BSKY => self.bsky_cmd(&ctx, &msg, &args).await,
+            CMD_MASTO => self.masto_cmd(&ctx, &msg, &args).await,
             HELP_COMMAND => self.help_cmd(&ctx, &msg).await,
             _ => self.no_cmd(&ctx, &msg).await,
         };
@@ -146,6 +152,23 @@ impl Handler {
 
         tracing::info!("target channel: {:?}", channel_id);
 
+        let masto_server_url = env::var("MASTO_SERVER_URL");
+        let masto_access_token = env::var("MASTO_ACCESS_TOKEN");
+
+        let masto_client = match (masto_server_url, masto_access_token) {
+            (Err(_), _) => {
+                tracing::warn!("missing MASTO_SERVER_URL");
+                None
+            }
+            (_, Err(_)) => {
+                tracing::warn!("missing MASTO_ACCESS_TOKEN");
+                None
+            }
+            (Ok(server_url), Ok(access_token)) => MastoClient::new(server_url, access_token)
+                .inspect_err(|e| tracing::error!("failed to create masto client: {e}"))
+                .ok(),
+        };
+
         Self {
             regex_url: URL_REGEX.clone(),
             ignore_emojis,
@@ -156,6 +179,7 @@ impl Handler {
                 env::var("BSKY_USR").unwrap_or_default(),
                 env::var("BSKY_KEY").unwrap_or_default(),
             )),
+            masto_client,
         }
     }
 
@@ -342,6 +366,39 @@ impl Handler {
         Ok(())
     }
 
+    async fn masto_cmd(&self, ctx: &Context, msg: &Message, args: &[String]) -> Result<()> {
+        msg.channel_id.broadcast_typing(&ctx.http).await?;
+
+        let Some(issue_link) = args.get(1) else {
+            bail!("no link provided");
+        };
+        let Ok(url) = Url::parse(issue_link) else {
+            bail!("failed to parse the link as a URL");
+        };
+        let issue_number = parse_issue_number_from_url(&url)?;
+
+        let Some(masto) = &self.masto_client else {
+            bail!("no mastodon client configured");
+        };
+
+        let message = format!("This Week in Rust #{issue_number} {issue_link} #rustlang");
+
+        let post_link = masto
+            .create_post(&message, masto::Visibility::Public)
+            .await?;
+
+        msg.channel_id
+            .send_message(
+                &ctx.http,
+                CreateMessage::new()
+                    .content(format!("post is live: {post_link}"))
+                    .reference_message(msg),
+            )
+            .await?;
+
+        Ok(())
+    }
+
     async fn gather_entries(
         &self,
         msg: &Message,
@@ -447,6 +504,18 @@ impl Handler {
     }
 }
 
+/// Assuming a URL format like `https://this-week-in-rust.org/blog/2029/01/02/this-week-in-rust-999/`,
+/// extract the issue number (999).
+// FIXME: merge with the logic in bsky
+fn parse_issue_number_from_url(url: &Url) -> Result<u32> {
+    let url_issue_regex = Regex::new(r"this-week-in-rust-(\d*)")?;
+    url_issue_regex
+        .captures(url.as_str())
+        .and_then(|caps| caps.get(1))
+        .and_then(|cap| cap.as_str().parse::<u32>().ok())
+        .context("failed to parse issue number from url")
+}
+
 #[cfg(not(debug_assertions))]
 #[must_use]
 pub const fn is_debug() -> bool {
@@ -499,9 +568,10 @@ async fn main() {
 
 #[cfg(test)]
 mod test {
-    use crate::Handler;
+    use crate::{parse_issue_number_from_url, Handler};
     use serde_json::json;
     use serenity::model::channel::Embed;
+    use url::Url;
 
     #[test]
     fn test_embed_title() {
@@ -523,5 +593,14 @@ mod test {
         assert_eq!(h.find_url(url).unwrap(), url);
 
         assert_eq!(h.find_url(&format!("foo bar {}", url)).unwrap(), url);
+    }
+
+    #[test]
+    fn test_extract_issue_number() {
+        let url: Url = "https://this-week-in-rust.org/blog/2029/01/02/this-week-in-rust-999/"
+            .parse()
+            .unwrap();
+        let issue_number = parse_issue_number_from_url(&url).unwrap();
+        assert_eq!(issue_number, 999);
     }
 }
