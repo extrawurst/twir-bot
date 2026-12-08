@@ -8,7 +8,7 @@ build = "build.rs"
 anyhow = "1.0.105"
 bsky = { path = "../bsky" }
 chrono = { workspace = true }
-git2 = "0.21.0"
+git2 = { version = "0.21.0", features = ["https"] }
 handlebars = "4.2"
 humantime = "2.1"
 lazy_static = "1.4"
