@@ -92,10 +92,12 @@ impl EventHandler for Handler {
             return;
         };
 
+        // Split arguments by whitespace. Note this will treat consecutive whitespace
+        // characters as a single separator.
         let args = msg
             .content
             .as_str()
-            .split(" ")
+            .split_whitespace()
             .map(|s| s.to_string())
             .collect::<Vec<_>>();
 
