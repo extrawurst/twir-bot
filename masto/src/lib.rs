@@ -87,7 +87,7 @@ impl MastoClient {
     pub async fn get_mentions(
         &self,
         max_count: usize,
-        newer_than: Option<u64>,
+        newer_than: Option<Id>,
     ) -> anyhow::Result<Vec<Mention>> {
         let url = {
             // FIXME: make this a helper fn
@@ -147,7 +147,7 @@ impl MastoClient {
     }
 
     /// Retrieve a status message.
-    pub async fn get_status(&self, message_id: u64) -> anyhow::Result<Status> {
+    pub async fn get_status(&self, message_id: Id) -> anyhow::Result<Status> {
         let url = format!("/api/v1/statuses/{message_id}");
 
         let response = self.http_get(&url).await?.bytes().await?;
@@ -160,7 +160,7 @@ impl MastoClient {
     /// Set `fave` `true` to like a status, `false` to undo that.
     ///
     /// <https://docs.joinmastodon.org/methods/statuses/#favourite>
-    pub async fn favourite_status(&self, message_id: u64, fave: bool) -> anyhow::Result<()> {
+    pub async fn favourite_status(&self, message_id: Id, fave: bool) -> anyhow::Result<()> {
         let un = if fave { "" } else { "un" };
 
         let mut url = self.server_url.clone();
@@ -203,7 +203,7 @@ pub fn decode_mentions(response: &[u8]) -> anyhow::Result<Vec<Mention>> {
         serde_json::from_slice(response).context("error deserializing notifications")?;
 
     // We will discard notifications that can't be parsed as mentions.
-    let mut mentions: Vec<Mention> = notifications
+    let mentions: Vec<Mention> = notifications
         .iter()
         .rev()
         .filter_map(|notification| {
@@ -212,10 +212,6 @@ pub fn decode_mentions(response: &[u8]) -> anyhow::Result<Vec<Mention>> {
                 .ok()
         })
         .collect();
-
-    // Sort by `id` ascending, just in case they weren't returned in the expected order
-    // (normally the server returns them newest-to-oldest)
-    mentions.sort_by_key(|mention| mention.id);
 
     Ok(mentions)
 }
@@ -231,7 +227,7 @@ pub fn decode_status(response: &[u8]) -> anyhow::Result<Status> {
 #[derive(Debug, Clone)]
 pub struct Mention {
     /// A stable value used to uniquely identify this notification
-    pub id: u64,
+    pub id: Id,
     /// The timestamp of the notification.
     pub time: Timestamp,
     /// The account name that mentioned us
@@ -249,7 +245,7 @@ impl TryFrom<&Notification> for Mention {
         let content = RenderedHtml::try_from(notification.status.content.as_ref())?;
 
         Ok(Self {
-            id: notification.id.0,
+            id: notification.id.clone(),
             time: notification.created_at,
             account: notification.account.acct.clone(),
             url: notification.status.url.clone(),

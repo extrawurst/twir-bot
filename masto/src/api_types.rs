@@ -18,10 +18,13 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-/// A serde wrapper for Mastodon "id" values, which are serialized as strings.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
-pub struct Id(pub u64);
+/// A fediverse "id" value.
+///
+/// IDs are serialized as strings but at least on Mastodon servers
+/// are expected to be decimal numbers.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(from = "String", into = "String")]
+pub struct Id(pub Box<str>);
 
 impl Display for Id {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -30,7 +33,7 @@ impl Display for Id {
 }
 
 impl Deref for Id {
-    type Target = u64;
+    type Target = str;
 
     fn deref(&self) -> &Self::Target {
         &self.0
@@ -43,24 +46,15 @@ impl From<Id> for String {
     }
 }
 
-impl PartialEq<u64> for Id {
-    fn eq(&self, other: &u64) -> bool {
-        self.0 == *other
+impl From<u64> for Id {
+    fn from(id: u64) -> Self {
+        Id(id.to_string().into())
     }
 }
 
-#[derive(Debug, Clone, Copy, thiserror::Error)]
-#[error("bad id")]
-pub struct BadId;
-
-impl TryFrom<String> for Id {
-    type Error = BadId;
-
-    fn try_from(value: String) -> Result<Self, BadId> {
-        match value.parse::<u64>() {
-            Ok(id) => Ok(Id(id)),
-            Err(_) => Err(BadId),
-        }
+impl From<String> for Id {
+    fn from(id: String) -> Self {
+        Id(id.into())
     }
 }
 

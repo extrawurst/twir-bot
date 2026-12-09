@@ -4,7 +4,9 @@ expression: decoded
 ---
 [
     Mention {
-        id: 31078082,
+        id: Id(
+            "31078082",
+        ),
         time: 2026-11-28T18:17:31.797Z,
         account: "testuser5555@mastodon.social",
         url: Url {
@@ -27,7 +29,9 @@ expression: decoded
         ),
     },
     Mention {
-        id: 31080864,
+        id: Id(
+            "31080864",
+        ),
         time: 2026-11-28T21:47:15.015Z,
         account: "Testuser911@another.masto.test",
         url: Url {
@@ -50,7 +54,9 @@ expression: decoded
         ),
     },
     Mention {
-        id: 31101605,
+        id: Id(
+            "31101605",
+        ),
         time: 2026-11-30T09:00:36.674Z,
         account: "testuser111@mastodonfoo.test",
         url: Url {

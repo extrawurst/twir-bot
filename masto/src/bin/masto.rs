@@ -1,7 +1,7 @@
 use std::env;
 use std::time::Duration;
 
-use masto::{MastoClient, Visibility};
+use masto::{Id, MastoClient, Visibility};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
@@ -21,22 +21,22 @@ async fn main() {
     match (arg1.as_deref(), arg2) {
         (None, None) => {}
         (Some("mentions"), last_id) => {
-            let last_id = last_id.map(|id| id.parse().expect("non-numeric id"));
+            let last_id = last_id.map(Id::from);
             print_mentions(&masto, last_id).await;
         }
         (Some("post"), Some(message)) => {
             create_status(&masto, &message).await;
         }
         (Some("read"), Some(id)) => {
-            let id: u64 = id.parse().expect("non-numeric id");
+            let id = Id::from(id);
             get_status(&masto, id).await;
         }
         (Some("like"), Some(id)) => {
-            let id: u64 = id.parse().expect("non-numeric id");
+            let id = Id::from(id);
             like_status(&masto, id, true).await;
         }
         (Some("unlike"), Some(id)) => {
-            let id: u64 = id.parse().expect("non-numeric id");
+            let id = Id::from(id);
             like_status(&masto, id, false).await;
         }
         _ => {
@@ -49,7 +49,7 @@ async fn main() {
     println!("\ndone!");
 }
 
-async fn print_mentions(masto: &MastoClient, mut last_seen: Option<u64>) {
+async fn print_mentions(masto: &MastoClient, mut last_seen: Option<Id>) {
     // Collect mentions in batches, just to test the pagination.
     let max_count = 20;
     // Ignore notifications older than this, just so we never repeat ancient messages.
@@ -77,7 +77,7 @@ async fn print_mentions(masto: &MastoClient, mut last_seen: Option<u64>) {
             println!("{}\n", mention.content);
         }
 
-        last_seen = mentions.last().map(|m| m.id);
+        last_seen = mentions.last().map(|m| m.id.clone());
     }
 }
 
@@ -87,14 +87,14 @@ async fn create_status(masto: &MastoClient, text: &str) {
     println!("successful post {} at {}", status.id, status.url);
 }
 
-async fn get_status(masto: &MastoClient, id: u64) {
+async fn get_status(masto: &MastoClient, id: Id) {
     let status = masto.get_status(id).await.unwrap();
 
     println!("{status:#?}");
 }
 
-async fn like_status(masto: &MastoClient, id: u64, fave: bool) {
-    masto.favourite_status(id, fave).await.unwrap();
+async fn like_status(masto: &MastoClient, id: Id, fave: bool) {
+    masto.favourite_status(id.clone(), fave).await.unwrap();
 
     println!(
         "successfully {} post {id}",

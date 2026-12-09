@@ -11,11 +11,11 @@ fn mock_notifications() -> Vec<Notification> {
         acct: "@twir@masto.test".into(),
     };
     vec![Notification {
-        id: Id(4132783),
+        id: Id::from(4132783),
         created_at: Timestamp::from_second(1796507498).unwrap(),
         account: account.clone(),
         status: Status {
-            id: Id(324842390432),
+            id: Id::from(324842390432),
             created_at: Timestamp::from_second(1796507499).unwrap(),
             account,
             url: "https://masto.test/324842390432".parse().unwrap(),
@@ -28,7 +28,7 @@ fn mock_notifications() -> Vec<Notification> {
 
 fn mock_status(favourited: bool) -> Status {
     Status {
-        id: Id(438904324243),
+        id: Id::from(438904324243),
         created_at: Timestamp::from_second(1796507500).unwrap(),
         account: Account {
             acct: "@twir@masto.test".into(),
@@ -72,7 +72,7 @@ async fn test_with_mock_server() {
         .mount(&mock_server)
         .await;
 
-    let mentions = masto.get_mentions(3, Some(42)).await.unwrap();
+    let mentions = masto.get_mentions(3, Some(Id::from(42))).await.unwrap();
     assert_eq!(mentions.len(), 1);
     assert_eq!(&mentions[0].content, "Hello, world!\n");
 
@@ -102,7 +102,7 @@ async fn test_with_mock_server() {
         .await;
 
     let status = masto.create_status(":)", Visibility::Public).await.unwrap();
-    assert_eq!(status.id, 438904324243);
+    assert_eq!(status.id, Id::from(438904324243));
     assert_eq!(status.url.as_str(), "https://masto.test/438904324243");
 
     // Test the POST status favourite endpoint
@@ -117,7 +117,10 @@ async fn test_with_mock_server() {
         .mount(&mock_server)
         .await;
 
-    masto.favourite_status(438904324243, true).await.unwrap();
+    masto
+        .favourite_status(Id::from(438904324243), true)
+        .await
+        .unwrap();
 
     // Test the GET status endpoint
 
@@ -128,8 +131,8 @@ async fn test_with_mock_server() {
         .mount(&mock_server)
         .await;
 
-    let status = masto.get_status(438904324243).await.unwrap();
-    assert_eq!(status.id, 438904324243);
+    let status = masto.get_status(Id::from(438904324243)).await.unwrap();
+    assert_eq!(status.id, Id::from(438904324243));
     assert!(status.favourited);
 
     let status_template = ResponseTemplate::new(200).set_body_json(mock_status(true));
@@ -142,5 +145,8 @@ async fn test_with_mock_server() {
         .mount(&mock_server)
         .await;
 
-    masto.favourite_status(438904324243, false).await.unwrap();
+    masto
+        .favourite_status(Id::from(438904324243), false)
+        .await
+        .unwrap();
 }
