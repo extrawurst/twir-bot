@@ -2,7 +2,7 @@ use std::fmt::Display;
 use std::ops::Deref;
 use std::time::Duration;
 
-use anyhow::{Context, bail};
+use anyhow::{Context, anyhow, bail};
 use jiff::Timestamp;
 use reqwest::Response;
 use reqwest::header::{self, HeaderMap, HeaderValue};
@@ -72,7 +72,7 @@ impl MastoClient {
         // Steps are broken apart to make it easier to `dbg!()` individual steps.
         let request = self.client.get(url);
         let response = request.send().await;
-        let response = response?.error_for_status()?;
+        let response = response?.extract_error().await?;
 
         Ok(response)
     }
@@ -146,7 +146,7 @@ impl MastoClient {
             .header("Idempotency-Key", contents_hash)
             .json(&status);
 
-        let response = post.send().await?.error_for_status()?.bytes().await?;
+        let response = post.send().await?.extract_error().await?.bytes().await?;
         response_capture(&response, "post_response.json").await;
 
         // If the decoding fails, we will return Ok(None) meaning the post
@@ -182,9 +182,44 @@ impl MastoClient {
         // This POST does not supply a message body, as the required data
         // is contained in the URL.
         let post = self.client.post(url);
-        post.send().await?.error_for_status()?.bytes().await?;
+        post.send().await?.extract_error().await?;
 
         Ok(())
+    }
+}
+
+/// Extract an error from an API response.
+///
+/// This is meant to work like reqwest `error_for_status`, but it
+/// makes a best-effort attempt to identify a mastodon error struct
+/// in the response body.
+trait ExtractError: Sized {
+    async fn extract_error(self) -> anyhow::Result<Self>;
+}
+
+impl ExtractError for Response {
+    async fn extract_error(self) -> anyhow::Result<Self> {
+        match self.error_for_status_ref() {
+            Ok(_) => Ok(self),
+            Err(reqwest_error) => {
+                match self.json::<api_types::Error>().await {
+                    Ok(mastodon_error) => {
+                        let mut err = anyhow!(reqwest_error);
+                        // Because anyhow lists the errors from the outside-in,
+                        // add the "error" field last.
+                        if let Some(desc) = mastodon_error.error_description {
+                            err = err.context(desc);
+                        }
+                        let err = err.context(mastodon_error.error);
+                        Err(err)
+                    }
+                    Err(_body_error) => {
+                        // failed to get the body, or to deserialize an Error struct.
+                        Err(reqwest_error.into())
+                    }
+                }
+            }
+        }
     }
 }
 

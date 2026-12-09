@@ -18,6 +18,23 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+/// A Mastodon error body
+///
+/// Mastodon servers can return this JSON struct as the body as a response to a failed
+/// API call.
+///
+/// For example, attempting to post a huge status can result in
+/// `{"error":"Validation failed: Text character limit of 2263 exceeded"}`
+///
+/// The `error_description` field is not often used.
+///
+/// See <https://docs.joinmastodon.org/entities/Error/>
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Error {
+    pub error: Box<str>,
+    pub error_description: Option<Box<str>>,
+}
+
 /// A fediverse "id" value.
 ///
 /// IDs are serialized as strings but at least on Mastodon servers

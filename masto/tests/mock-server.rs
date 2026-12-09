@@ -158,4 +158,29 @@ async fn test_with_mock_server() {
         .favourite_status(Id::from(438904324243), false)
         .await
         .unwrap();
+
+    // Test a POST that replies with an interesting error.
+
+    let oops_error = masto::api_types::Error {
+        error: "oops".into(),
+        error_description: Some("bad thing".into()),
+    };
+    let oops_template = ResponseTemplate::new(400).set_body_json(oops_error);
+
+    Mock::given(method("POST"))
+        .and(header("Authorization", "Bearer mock-token"))
+        .and(path("/mock/api/v1/statuses/OOPS/favourite"))
+        .respond_with(oops_template)
+        .mount(&mock_server)
+        .await;
+
+    let err = masto
+        .favourite_status(Id("OOPS".into()), true)
+        .await
+        .unwrap_err();
+    let err_string = format!("{err:#}");
+    assert!(
+        err_string.starts_with("oops: bad thing: HTTP status client error (400 Bad Request)"),
+        "unexpected error: {err_string:?}"
+    );
 }
