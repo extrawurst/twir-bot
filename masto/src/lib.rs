@@ -1,5 +1,6 @@
 use std::fmt::Display;
 use std::ops::Deref;
+use std::time::Duration;
 
 use anyhow::{Context, bail};
 use jiff::Timestamp;
@@ -14,6 +15,12 @@ pub mod api_types;
 
 pub use api_types::{Account, Id, Status, Visibility};
 
+const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// A Mastodon API client.
+///
+/// Note: This is built to work against Mastodon servers. It has not been tested to work on
+/// other servers with similar API implementations.
 pub struct MastoClient {
     server_url: Url,
     client: reqwest::Client,
@@ -41,6 +48,8 @@ impl MastoClient {
             server_url,
             client: reqwest::Client::builder()
                 .default_headers(headers)
+                .connect_timeout(HTTP_TIMEOUT)
+                .timeout(HTTP_TIMEOUT)
                 .build()
                 .context("failed to construct masto reqwest client")?,
         })
