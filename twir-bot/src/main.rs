@@ -92,8 +92,8 @@ impl EventHandler for Handler {
             return;
         };
 
-        // Split arguments by whitespace. Note this will treat consecutive whitespace
-        // characters as a single separator.
+        // Split arguments by whitespace. Note this will strip leading and trailing whitespace,
+        // and also treats consecutive whitespace characters as a single separator.
         let args = msg
             .content
             .as_str()
@@ -374,6 +374,13 @@ impl Handler {
         let Some(issue_link) = args.get(1) else {
             bail!("no link provided");
         };
+
+        // If present, drop angle brackets `< ... >`, which are sometimes used on discord.
+        let issue_link = issue_link
+            .as_str()
+            .strip_circumfix('<', '>')
+            .unwrap_or(issue_link.as_str());
+
         let Ok(url) = Url::parse(issue_link) else {
             bail!("failed to parse the link as a URL");
         };
