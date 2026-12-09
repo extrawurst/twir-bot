@@ -21,6 +21,7 @@ pub struct MastoClient {
 
 impl MastoClient {
     pub fn new(server_url: impl AsRef<str>, token: impl AsRef<str>) -> anyhow::Result<Self> {
+        let server_url = Url::parse(server_url.as_ref()).context("bad server url")?;
         let user_agent = HeaderValue::from_str("twir-bot").unwrap();
 
         let auth_value = format!("Bearer {}", token.as_ref());
@@ -37,11 +38,11 @@ impl MastoClient {
         .collect();
 
         Ok(Self {
-            server_url: Url::parse(server_url.as_ref()).expect("bad server url"),
+            server_url,
             client: reqwest::Client::builder()
                 .default_headers(headers)
                 .build()
-                .expect("failed to construct reqwest client"),
+                .context("failed to construct masto reqwest client")?,
         })
     }
 
