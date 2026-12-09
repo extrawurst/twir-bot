@@ -101,7 +101,11 @@ async fn test_with_mock_server() {
         .mount(&mock_server)
         .await;
 
-    let status = masto.create_status(":)", Visibility::Public).await.unwrap();
+    let status = masto
+        .create_status(":)", Visibility::Public)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(status.id, Id::from(438904324243));
     assert_eq!(
         status.url.unwrap().as_str(),

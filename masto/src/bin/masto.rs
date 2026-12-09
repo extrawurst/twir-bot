@@ -84,6 +84,11 @@ async fn print_mentions(masto: &MastoClient, mut last_seen: Option<Id>) {
 async fn create_status(masto: &MastoClient, text: &str) {
     let status = masto.create_status(text, Visibility::Direct).await.unwrap();
 
+    let Some(status) = status else {
+        println!("post succeeded, but failed to parse the resulting status");
+        return;
+    };
+
     let id = status.id;
     let url = status.url.expect("missing url in status");
 

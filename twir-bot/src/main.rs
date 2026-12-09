@@ -383,14 +383,18 @@ impl Handler {
 
         let message = format!("This Week in Rust #{issue_number} {issue_link} #rustlang");
 
-        let status_url = masto
+        let status = masto
             .create_status(&message, masto::Visibility::Public)
-            .await?
-            .url;
+            .await?;
+
+        let Some(status) = status else {
+            bail!("post status succeeded but failed to read the output");
+        };
 
         // Handle a missing URL: the post was successful, so we still need to write
         // something on Discord.
-        let status_url = status_url
+        let status_url = status
+            .url
             .as_ref()
             .map(|url| url.as_str())
             .unwrap_or("URL_MISSING");

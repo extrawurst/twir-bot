@@ -133,7 +133,7 @@ impl MastoClient {
         &self,
         contents: &str,
         visibility: Visibility,
-    ) -> anyhow::Result<Status> {
+    ) -> anyhow::Result<Option<Status>> {
         let contents_hash = idempotency_hash(contents);
         let status = PostStatus {
             status: contents.into(),
@@ -152,7 +152,9 @@ impl MastoClient {
         let response = post.send().await?.error_for_status()?.bytes().await?;
         response_capture(&response, "post_response.json").await;
 
-        let status = decode_status(&response)?;
+        // If the decoding fails, we will return Ok(None) meaning the post
+        // succeeded but we can't decode the result for some reason.
+        let status = decode_status(&response).ok();
 
         Ok(status)
     }
