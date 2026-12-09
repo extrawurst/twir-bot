@@ -28,7 +28,14 @@ pub struct MastoClient {
 
 impl MastoClient {
     pub fn new(server_url: impl AsRef<str>, token: impl AsRef<str>) -> anyhow::Result<Self> {
-        let server_url = Url::parse(server_url.as_ref()).context("bad server url")?;
+        let mut server_url = Url::parse(server_url.as_ref()).context("bad server url")?;
+        // Fix up the server url path, appending a `/` if needed.
+        // This allows Url::join to work properly.
+        let path = server_url.path();
+        if !path.is_empty() && !path.ends_with("/") {
+            server_url.set_path(&format!("{path}/"));
+        }
+
         let user_agent = HeaderValue::from_str("twir-bot").unwrap();
 
         let auth_value = format!("Bearer {}", token.as_ref());
@@ -55,19 +62,12 @@ impl MastoClient {
         })
     }
 
-    /// Perform an HTTP GET request to the configured server_url and with our default headers.
+    /// Perform an HTTP GET and handle errors in a consistent way.
     ///
     /// This will return an `Err` if the request fails or responds with a 4xx error code.
     ///
     /// If successful, it returns a `Response`: note you will still need to collect the response
     /// body using `.json()`, `.bytes()`, etc.
-    async fn http_get(&self, path: &str) -> anyhow::Result<Response> {
-        let mut url = self.server_url.clone();
-        url.set_path(path);
-        self.get(url).await
-    }
-
-    /// Perform an HTTP GET and handle errors in a consistent way.
     async fn get(&self, url: Url) -> anyhow::Result<Response> {
         // Steps are broken apart to make it easier to `dbg!()` individual steps.
         let request = self.client.get(url);
@@ -78,7 +78,8 @@ impl MastoClient {
     }
 
     pub async fn verify_credentials(&self) -> anyhow::Result<()> {
-        self.http_get("/api/v1/apps/verify_credentials").await?;
+        let url = self.server_url.join("api/v1/apps/verify_credentials")?;
+        self.get(url).await?;
         Ok(())
     }
 
@@ -101,10 +102,7 @@ impl MastoClient {
         newer_than: Option<Id>,
     ) -> anyhow::Result<Vec<Mention>> {
         let url = {
-            // FIXME: make this a helper fn
-            let path = "/api/v1/notifications";
-            let mut url = self.server_url.clone();
-            url.set_path(path);
+            let mut url = self.server_url.join("api/v1/notifications")?;
 
             url.query_pairs_mut()
                 .append_pair("limit", &max_count.to_string());
@@ -140,8 +138,7 @@ impl MastoClient {
             visibility,
         };
 
-        let mut url = self.server_url.clone();
-        url.set_path("/api/v1/statuses");
+        let url = self.server_url.join("api/v1/statuses")?;
 
         let post = self
             .client
@@ -161,9 +158,11 @@ impl MastoClient {
 
     /// Retrieve a status message.
     pub async fn get_status(&self, message_id: Id) -> anyhow::Result<Status> {
-        let url = format!("/api/v1/statuses/{message_id}");
+        let url = self
+            .server_url
+            .join(&format!("api/v1/statuses/{message_id}"))?;
 
-        let response = self.http_get(&url).await?.bytes().await?;
+        let response = self.get(url).await?.bytes().await?;
         response_capture(&response, "status.json").await;
         decode_status(&response)
     }
@@ -176,8 +175,9 @@ impl MastoClient {
     pub async fn favourite_status(&self, message_id: Id, fave: bool) -> anyhow::Result<()> {
         let un = if fave { "" } else { "un" };
 
-        let mut url = self.server_url.clone();
-        url.set_path(&format!("/api/v1/statuses/{message_id}/{un}favourite"));
+        let url = self
+            .server_url
+            .join(&format!("api/v1/statuses/{message_id}/{un}favourite"))?;
 
         // This POST does not supply a message body, as the required data
         // is contained in the URL.

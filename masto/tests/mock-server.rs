@@ -48,12 +48,14 @@ async fn test_with_mock_server() {
 
     Mock::given(method("GET"))
         .and(header("Authorization", "Bearer mock-token"))
-        .and(path("/api/v1/apps/verify_credentials"))
+        .and(path("/mock/api/v1/apps/verify_credentials"))
         .respond_with(ResponseTemplate::new(200))
         .mount(&mock_server)
         .await;
 
-    let server_url = mock_server.uri();
+    let mut server_url = mock_server.uri();
+    server_url.push_str("/mock/");
+
     let masto = MastoClient::new(server_url, "mock-token").unwrap();
 
     masto.verify_credentials().await.unwrap();
@@ -64,7 +66,7 @@ async fn test_with_mock_server() {
 
     Mock::given(method("GET"))
         .and(header("Authorization", "Bearer mock-token"))
-        .and(path("/api/v1/notifications"))
+        .and(path("/mock/api/v1/notifications"))
         .and(query_param("limit", "3"))
         .and(query_param("types[]", "mention"))
         .and(query_param("min_id", "42"))
@@ -94,7 +96,7 @@ async fn test_with_mock_server() {
     Mock::given(method("POST"))
         .and(header("Authorization", "Bearer mock-token"))
         .and(header_exists("Idempotency-Key"))
-        .and(path("/api/v1/statuses"))
+        .and(path("/mock/api/v1/statuses"))
         .and(body_json_schema::<PostStatus>)
         .and(StatusMatcher(":)"))
         .respond_with(post_status_template)
@@ -118,7 +120,7 @@ async fn test_with_mock_server() {
 
     Mock::given(method("POST"))
         .and(header("Authorization", "Bearer mock-token"))
-        .and(path("/api/v1/statuses/438904324243/favourite"))
+        .and(path("/mock/api/v1/statuses/438904324243/favourite"))
         .and(body_bytes([]))
         .respond_with(status_template.clone())
         .mount(&mock_server)
@@ -133,7 +135,7 @@ async fn test_with_mock_server() {
 
     Mock::given(method("GET"))
         .and(header("Authorization", "Bearer mock-token"))
-        .and(path("/api/v1/statuses/438904324243"))
+        .and(path("/mock/api/v1/statuses/438904324243"))
         .respond_with(status_template)
         .mount(&mock_server)
         .await;
@@ -146,7 +148,7 @@ async fn test_with_mock_server() {
 
     Mock::given(method("POST"))
         .and(header("Authorization", "Bearer mock-token"))
-        .and(path("/api/v1/statuses/438904324243/unfavourite"))
+        .and(path("/mock/api/v1/statuses/438904324243/unfavourite"))
         .and(body_bytes([]))
         .respond_with(status_template)
         .mount(&mock_server)
