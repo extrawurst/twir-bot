@@ -120,7 +120,9 @@ impl EventHandler for Handler {
         };
 
         if let Err(err) = res {
-            tracing::error!("cmd error: {}", err);
+            // Using the Display alternate syntax with anyhow::Error will concatenate
+            // the chain of "source" errors on a single line.
+            tracing::error!("cmd error: {:#}", err);
 
             let _ = self.cmd_error(&ctx, &msg, err).await;
         }
@@ -212,6 +214,7 @@ impl Handler {
             .send_message(
                 &ctx.http,
                 CreateMessage::new()
+                    // Note: this will only include the outermost error message.
                     .content(format!("cmd error: {}", err))
                     .reference_message(msg),
             )
