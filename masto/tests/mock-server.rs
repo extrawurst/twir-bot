@@ -18,7 +18,7 @@ fn mock_notifications() -> Vec<Notification> {
             id: Id::from(324842390432),
             created_at: Timestamp::from_second(1796507499).unwrap(),
             account,
-            url: "https://masto.test/324842390432".parse().unwrap(),
+            url: Some("https://masto.test/324842390432".parse().unwrap()),
             content: "<p>Hello, world!</p>".into(),
             visibility: Visibility::Public,
             favourited: false,
@@ -33,7 +33,7 @@ fn mock_status(favourited: bool) -> Status {
         account: Account {
             acct: "@twir@masto.test".into(),
         },
-        url: "https://masto.test/438904324243".parse().unwrap(),
+        url: Some("https://masto.test/438904324243".parse().unwrap()),
         content: "<p>Hello, world!</p>".into(),
         visibility: Visibility::Public,
         favourited,
@@ -103,7 +103,10 @@ async fn test_with_mock_server() {
 
     let status = masto.create_status(":)", Visibility::Public).await.unwrap();
     assert_eq!(status.id, Id::from(438904324243));
-    assert_eq!(status.url.as_str(), "https://masto.test/438904324243");
+    assert_eq!(
+        status.url.unwrap().as_str(),
+        "https://masto.test/438904324243"
+    );
 
     // Test the POST status favourite endpoint
 

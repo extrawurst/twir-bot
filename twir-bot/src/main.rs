@@ -383,16 +383,23 @@ impl Handler {
 
         let message = format!("This Week in Rust #{issue_number} {issue_link} #rustlang");
 
-        let post_link = masto
+        let status_url = masto
             .create_status(&message, masto::Visibility::Public)
             .await?
             .url;
+
+        // Handle a missing URL: the post was successful, so we still need to write
+        // something on Discord.
+        let status_url = status_url
+            .as_ref()
+            .map(|url| url.as_str())
+            .unwrap_or("URL_MISSING");
 
         msg.channel_id
             .send_message(
                 &ctx.http,
                 CreateMessage::new()
-                    .content(format!("post is live: {post_link}"))
+                    .content(format!("post is live: {status_url}"))
                     .reference_message(msg),
             )
             .await?;

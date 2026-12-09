@@ -94,6 +94,7 @@ impl MastoClient {
     /// Mentions will always be sorted from lowest id to highest.
     ///
     /// See <https://docs.joinmastodon.org/methods/notifications/#get>
+    //
     pub async fn get_mentions(
         &self,
         max_count: usize,
@@ -254,11 +255,15 @@ impl TryFrom<&Notification> for Mention {
     fn try_from(notification: &Notification) -> anyhow::Result<Self> {
         let content = RenderedHtml::try_from(notification.status.content.as_ref())?;
 
+        let Some(url) = notification.status.url.clone() else {
+            bail!("missing url in notification {}", notification.id);
+        };
+
         Ok(Self {
             id: notification.id.clone(),
             time: notification.created_at,
             account: notification.account.acct.clone(),
-            url: notification.status.url.clone(),
+            url,
             content,
         })
     }

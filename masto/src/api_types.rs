@@ -79,7 +79,7 @@ pub struct Status {
     pub id: Id,
     pub created_at: Timestamp,
     pub account: Account,
-    pub url: Url,
+    pub url: Option<Url>,
     pub content: Box<str>,
     pub visibility: Visibility,
     pub favourited: bool,

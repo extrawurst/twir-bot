@@ -10,21 +10,23 @@ Status {
     account: Account {
         acct: "testuser1234",
     },
-    url: Url {
-        scheme: "https",
-        cannot_be_a_base: false,
-        username: "",
-        password: None,
-        host: Some(
-            Domain(
-                "masto.test",
+    url: Some(
+        Url {
+            scheme: "https",
+            cannot_be_a_base: false,
+            username: "",
+            password: None,
+            host: Some(
+                Domain(
+                    "masto.test",
+                ),
             ),
-        ),
-        port: None,
-        path: "/@testuser1234/117721366250138020",
-        query: None,
-        fragment: None,
-    },
+            port: None,
+            path: "/@testuser1234/117721366250138020",
+            query: None,
+            fragment: None,
+        },
+    ),
     content: "<p>testing API</p>",
     visibility: Direct,
     favourited: false,
