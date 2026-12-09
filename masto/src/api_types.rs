@@ -88,7 +88,7 @@ pub struct Status {
 /// Visibility of a Status (aka Toot)
 ///
 /// <https://docs.joinmastodon.org/entities/Status/#visibility>
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Visibility {
     /// Visible to everyone, shown in public timelines.
@@ -99,6 +99,9 @@ pub enum Visibility {
     Private,
     /// Visible only to mentioned users.
     Direct,
+    /// Custom value (may be allowed on non-Mastodon servers)
+    #[serde(untagged)]
+    Custom(Box<str>),
 }
 
 /// A new status message that we want to POST to the server.
@@ -106,4 +109,29 @@ pub enum Visibility {
 pub struct PostStatus {
     pub status: Box<str>,
     pub visibility: Visibility,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serde_visibility() {
+        assert_eq!(
+            serde_json::to_string(&Visibility::Public).unwrap(),
+            r#""public""#
+        );
+        assert_eq!(
+            serde_json::from_str::<Visibility>(r#""public""#).unwrap(),
+            Visibility::Public
+        );
+        assert_eq!(
+            serde_json::to_string(&Visibility::Custom("odd".into())).unwrap(),
+            r#""odd""#
+        );
+        assert_eq!(
+            serde_json::from_str::<Visibility>(r#""odd""#).unwrap(),
+            Visibility::Custom("odd".into())
+        );
+    }
 }
