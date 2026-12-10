@@ -2146,6 +2146,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde",
  "serde_json",
+ "serde_urlencoded",
  "sync_wrapper",
  "tokio",
  "tokio-rustls 0.26.6",
@@ -2351,6 +2352,17 @@ name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+
+[[package]]
+name = "scrape_hn"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "reqwest 0.13.5",
+ "serde",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "scrape_lobsters"
@@ -3084,6 +3096,7 @@ dependencies = [
  "lazy_static",
  "masto",
  "regex",
+ "scrape_hn",
  "scrape_lobsters",
  "serde_json",
  "serenity",

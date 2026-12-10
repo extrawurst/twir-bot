@@ -2,6 +2,7 @@
 members = [
     "bsky",
     "masto",
+    "scrape_hn",
     "scrape_lobsters",
     "twir-bot",
 ]

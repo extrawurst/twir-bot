@@ -9,6 +9,7 @@ use humantime::format_duration;
 use links_file::{LinksFile, URL_REGEX};
 use masto::MastoClient;
 use regex::Regex;
+use scrape_hn::HnEntry;
 use scrape_lobsters::LobstersEntry;
 use serde_json::json;
 use serenity::{
@@ -23,6 +24,7 @@ use serenity::{
     prelude::*,
 };
 use std::{collections::HashSet, env, time::Instant};
+use tokio::join;
 use tracing_subscriber::{prelude::__tracing_subscriber_SubscriberExt, util::SubscriberInitExt};
 use url::Url;
 
@@ -33,7 +35,7 @@ static HELP_MESSAGE: &str = "
 `!help`
 `!collect` - will collect all new entries to add
 `!ack` - will put checkboxes on all found entries
-`!scrape` - will scrape lobsters for the last 7 days
+`!scrape` - will scrape lobsters and hackernews for the last 7 days
 `!bsky <url>` - post url of latest twir post to bsky
 `!fedi <url>` - post url of latest twir post to fediverse
 
@@ -305,7 +307,10 @@ impl Handler {
         msg.channel_id.broadcast_typing(&ctx.http).await?;
 
         let until = Utc::now() - Duration::days(7);
-        let lobsters: Vec<LobstersEntry> = scrape_lobsters::scrape_lobsters(until).await;
+        let (lobsters, hn): (Vec<LobstersEntry>, Vec<HnEntry>) = join!(
+            scrape_lobsters::scrape_lobsters(until),
+            scrape_hn::scrape_hn(until)
+        );
 
         msg.channel_id.broadcast_typing(&ctx.http).await?;
 
@@ -314,16 +319,22 @@ impl Handler {
             .map(|entry| format!("[{}] {}", entry.time, entry.url))
             .collect::<Vec<_>>()
             .join("\n");
+        let hn_file = scrape_hn::to_markdown(&hn);
 
         msg.channel_id
             .send_message(
                 &ctx.http,
                 CreateMessage::new()
-                    .content(format!("scrape results: {}", lobsters.len()))
+                    .content(format!(
+                        "scrape results: lobsters {} / hn {}",
+                        lobsters.len(),
+                        hn.len()
+                    ))
                     .add_file(CreateAttachment::bytes(
                         lobsters_file.as_bytes(),
                         "lobsters.md",
                     ))
+                    .add_file(CreateAttachment::bytes(hn_file.as_bytes(), "hn.md"))
                     .reference_message(msg),
             )
             .await?;

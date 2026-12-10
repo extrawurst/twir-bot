@@ -14,3 +14,6 @@ check:
 
 scrape-lobsters:
 	cargo r -p=scrape_lobsters
+
+scrape-hn:
+	cargo r -p=scrape_hn
