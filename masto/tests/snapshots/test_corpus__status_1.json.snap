@@ -29,5 +29,7 @@ Status {
     ),
     content: "<p>testing API</p>",
     visibility: Direct,
-    favourited: false,
+    favourited: Some(
+        false,
+    ),
 }

@@ -21,7 +21,7 @@ fn mock_notifications() -> Vec<Notification> {
             url: Some("https://masto.test/324842390432".parse().unwrap()),
             content: "<p>Hello, world!</p>".into(),
             visibility: Visibility::Public,
-            favourited: false,
+            favourited: Some(false),
         },
     }]
 }
@@ -36,7 +36,7 @@ fn mock_status(favourited: bool) -> Status {
         url: Some("https://masto.test/438904324243".parse().unwrap()),
         content: "<p>Hello, world!</p>".into(),
         visibility: Visibility::Public,
-        favourited,
+        favourited: Some(favourited),
     }
 }
 
@@ -142,7 +142,7 @@ async fn test_with_mock_server() {
 
     let status = masto.get_status(Id::from(438904324243)).await.unwrap();
     assert_eq!(status.id, Id::from(438904324243));
-    assert!(status.favourited);
+    assert_eq!(status.favourited, Some(true));
 
     let status_template = ResponseTemplate::new(200).set_body_json(mock_status(true));
 

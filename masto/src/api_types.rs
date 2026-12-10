@@ -76,6 +76,8 @@ impl From<String> for Id {
 }
 
 /// A notification for our account from the server.
+///
+/// <https://docs.joinmastodon.org/entities/Notification/>
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Notification {
     pub id: Id,
@@ -85,21 +87,27 @@ pub struct Notification {
 }
 
 /// Details about a user account.
+///
+/// <https://docs.joinmastodon.org/entities/Account/>
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Account {
     pub acct: Box<str>,
 }
 
 /// A status message that exists on the server.
+///
+/// <https://docs.joinmastodon.org/entities/Status/>
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Status {
     pub id: Id,
     pub created_at: Timestamp,
     pub account: Account,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub url: Option<Url>,
     pub content: Box<str>,
     pub visibility: Visibility,
-    pub favourited: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub favourited: Option<bool>,
 }
 
 /// Visibility of a Status (aka Toot)
@@ -122,6 +130,11 @@ pub enum Visibility {
 }
 
 /// A new status message that we want to POST to the server.
+///
+/// <https://docs.joinmastodon.org/methods/statuses/#create>
+///
+/// Note: docs say "data parameters" but JSON body works as well.
+/// See <https://docs.joinmastodon.org/client/intro/#parameters>
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PostStatus {
     pub status: Box<str>,
