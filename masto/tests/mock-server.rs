@@ -104,7 +104,7 @@ async fn test_with_mock_server() {
         .await;
 
     let status = masto
-        .create_status(":)", Visibility::Public)
+        .create_status(":)", Visibility::Public, "test")
         .await
         .unwrap()
         .unwrap();

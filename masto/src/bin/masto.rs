@@ -1,5 +1,5 @@
-use std::env;
 use std::time::Duration;
+use std::{env, process};
 
 use masto::{Id, MastoClient, Visibility};
 
@@ -82,7 +82,11 @@ async fn print_mentions(masto: &MastoClient, mut last_seen: Option<Id>) {
 }
 
 async fn create_status(masto: &MastoClient, text: &str) {
-    let status = masto.create_status(text, Visibility::Direct).await.unwrap();
+    let ident = process::id().to_string();
+    let status = masto
+        .create_status(text, Visibility::Direct, &ident)
+        .await
+        .unwrap();
 
     let Some(status) = status else {
         println!("post succeeded, but failed to parse the resulting status");

@@ -395,8 +395,13 @@ impl Handler {
 
         let message = format!("This Week in Rust #{issue_number} {issue_link} #rustlang");
 
+        // For an idempotency key, use the discord message id. This may not
+        // provide much protection, but it will at least prevent repeating
+        // a status if we receive the same discord message multiple times.
+        let request_id = msg.id.to_string();
+
         let status = masto
-            .create_status(&message, masto::Visibility::Public)
+            .create_status(&message, masto::Visibility::Public, &request_id)
             .await?;
 
         let Some(status) = status else {

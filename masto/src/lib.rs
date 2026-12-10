@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::fmt::{Debug, Display};
 use std::ops::Deref;
 use std::time::Duration;
 
@@ -123,6 +123,9 @@ impl MastoClient {
 
     /// Post a new status message (aka toot).
     ///
+    /// The `request_ident` parameter is used to prevent double-posting, by tying retries
+    /// to the same identifier. It can be an arbitrary string.
+    ///
     /// If successful, this will return the `Status` returned by the server, which
     /// (among other things) contains its ID and URL.
     ///
@@ -131,8 +134,10 @@ impl MastoClient {
         &self,
         contents: &str,
         visibility: Visibility,
+        request_ident: &str,
     ) -> anyhow::Result<Option<Status>> {
-        let contents_hash = idempotency_hash(contents);
+        let contents_hash =
+            idempotency_hash(&[contents, &format!("{visibility:?}"), request_ident]);
         let status = PostStatus {
             status: contents.into(),
             visibility,
@@ -237,10 +242,15 @@ async fn response_capture(body: &[u8], filename: &str) {
 /// Create a stable hash of some data, for use with the `Idempotency-Key` header.
 ///
 /// This is used by the server to prevent retries from double-posting.
-fn idempotency_hash(data: impl AsRef<[u8]>) -> String {
+fn idempotency_hash(data: &[impl AsRef<[u8]>]) -> String {
     use sha2::Digest as _;
 
-    let hash = sha2::Sha512_256::digest(data);
+    let mut hasher = sha2::Sha512_256::new();
+    for chunk in data {
+        hasher.update(chunk);
+    }
+    let hash = hasher.finalize();
+
     hex::encode(hash)
 }
 
@@ -319,7 +329,7 @@ impl Deref for RenderedHtml {
 
 impl Display for RenderedHtml {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.fmt(f)
+        Display::fmt(&self.0, f)
     }
 }
 
@@ -343,5 +353,19 @@ impl TryFrom<&str> for RenderedHtml {
             Ok(text) => Ok(Self(text.into())),
             Err(_) => Err(BadHtml),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_idempotency() {
+        let a = idempotency_hash(&["abc"]);
+        let b = idempotency_hash(&["abd"]);
+        assert_ne!(a, b);
+        let c = idempotency_hash(&["abc", "d"]);
+        assert_ne!(a, c);
     }
 }
