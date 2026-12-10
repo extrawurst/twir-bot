@@ -18,5 +18,5 @@ see https://www.writebots.com/discord-bot-token/
 * [ ] allow emojis to classify content (official, project updates...)
 * [ ] detect youtube content and mark as `[video]`
 * [x] scrape lobsters for new links posted
-* [ ] scrape hackernews (harder because no categories)
+* [x] scrape hackernews (title keyword match via the Algolia API)
 * [ ] dedup scrape results and post them for review
