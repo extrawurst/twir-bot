@@ -2,9 +2,7 @@
 members = [
     "bsky",
     "masto",
-    "scrape_devto",
     "scrape_lobsters",
-    "scrape_reddit",
     "twir-bot",
 ]
 resolver = "2"

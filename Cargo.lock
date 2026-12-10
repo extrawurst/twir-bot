@@ -1509,17 +1509,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "maybe-async"
-version = "0.2.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5cf92c10c7e361d6b99666ec1c6f9805b0bea2c3bd8c78dc6fe98ac5bd78db11"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.101",
-]
-
-[[package]]
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2145,12 +2134,10 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-rustls",
- "hyper-tls",
  "hyper-util",
  "js-sys",
  "log",
  "mime",
- "native-tls",
  "percent-encoding",
  "pin-project-lite",
  "quinn",
@@ -2159,10 +2146,8 @@ dependencies = [
  "rustls-platform-verifier",
  "serde",
  "serde_json",
- "serde_urlencoded",
  "sync_wrapper",
  "tokio",
- "tokio-native-tls",
  "tokio-rustls 0.26.6",
  "tower",
  "tower-http",
@@ -2185,18 +2170,6 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "roux"
-version = "2.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1348195a2d8e9253d3ea2d0d4445662dba298aca8916676411b3d4894bc0719"
-dependencies = [
- "maybe-async",
- "reqwest 0.13.5",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2380,17 +2353,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
-name = "scrape_devto"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "reqwest 0.13.5",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
 name = "scrape_lobsters"
 version = "0.1.0"
 dependencies = [
@@ -2399,16 +2361,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
-]
-
-[[package]]
-name = "scrape_reddit"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "roux",
- "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -3133,7 +3085,6 @@ dependencies = [
  "masto",
  "regex",
  "scrape_lobsters",
- "scrape_reddit",
  "serde_json",
  "serenity",
  "tempfile",

@@ -17,8 +17,6 @@ see https://www.writebots.com/discord-bot-token/
 * [ ] on each new msg perform check if it would be added (+ reaction)
 * [ ] allow emojis to classify content (official, project updates...)
 * [ ] detect youtube content and mark as `[video]`
-* [x] scrape reddit for new links posted using [roux](https://github.com/halcyonnouveau/roux)
 * [x] scrape lobsters for new links posted
 * [ ] scrape hackernews (harder because no categories)
-* [ ] scrape dev.to
 * [ ] dedup scrape results and post them for review
