@@ -16,7 +16,6 @@ lazy_static = "1.4"
 masto = { path = "../masto" }
 regex = "1"
 scrape_lobsters = { path = "../scrape_lobsters" }
-scrape_reddit = { path = "../scrape_reddit" }
 serde_json = { workspace = true }
 serenity = { version = "0.12.5", default-features = false, features = [
     "client",

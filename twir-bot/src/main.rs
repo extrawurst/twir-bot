@@ -10,7 +10,6 @@ use links_file::{LinksFile, URL_REGEX};
 use masto::MastoClient;
 use regex::Regex;
 use scrape_lobsters::LobstersEntry;
-use scrape_reddit::RedditEntry;
 use serde_json::json;
 use serenity::{
     async_trait,
@@ -24,7 +23,6 @@ use serenity::{
     prelude::*,
 };
 use std::{collections::HashSet, env, time::Instant};
-use tokio::join;
 use tracing_subscriber::{prelude::__tracing_subscriber_SubscriberExt, util::SubscriberInitExt};
 use url::Url;
 
@@ -35,7 +33,7 @@ static HELP_MESSAGE: &str = "
 `!help`
 `!collect` - will collect all new entries to add
 `!ack` - will put checkboxes on all found entries
-`!scrape` - will scrape reddit for the last 7 days
+`!scrape` - will scrape lobsters for the last 7 days
 `!bsky <url>` - post url of latest twir post to bsky
 `!fedi <url>` - post url of latest twir post to fediverse
 
@@ -307,18 +305,10 @@ impl Handler {
         msg.channel_id.broadcast_typing(&ctx.http).await?;
 
         let until = Utc::now() - Duration::days(7);
-        let (reddit, lobsters): (Vec<RedditEntry>, Vec<LobstersEntry>) = join!(
-            scrape_reddit::scrape_reddit(until),
-            scrape_lobsters::scrape_lobsters(until)
-        );
+        let lobsters: Vec<LobstersEntry> = scrape_lobsters::scrape_lobsters(until).await;
 
         msg.channel_id.broadcast_typing(&ctx.http).await?;
 
-        let reddit_file = reddit
-            .iter()
-            .map(|entry| format!("[{}] {}", entry.time, entry.url))
-            .collect::<Vec<_>>()
-            .join("\n");
         let lobsters_file = lobsters
             .iter()
             .map(|entry| format!("[{}] {}", entry.time, entry.url))
@@ -329,12 +319,7 @@ impl Handler {
             .send_message(
                 &ctx.http,
                 CreateMessage::new()
-                    .content(format!(
-                        "scrape results: {}/{}",
-                        reddit.len(),
-                        lobsters.len()
-                    ))
-                    .add_file(CreateAttachment::bytes(reddit_file.as_bytes(), "reddit.md"))
+                    .content(format!("scrape results: {}", lobsters.len()))
                     .add_file(CreateAttachment::bytes(
                         lobsters_file.as_bytes(),
                         "lobsters.md",
